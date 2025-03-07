@@ -123,6 +123,8 @@
 
 const Parser = require('./parser');
 const Code = require('./code');
+const path = require('path');
+const fs = require('fs');
 
 class Assembler {
 
@@ -152,7 +154,10 @@ class Assembler {
         'R15': 15
     };
 
+    currentDataRamAddr = 16;
+
     constructor(file) {
+        this.file = file;
         this.parser = new Parser(file);
         this.code = new Code();
     }
@@ -160,13 +165,14 @@ class Assembler {
     translate() {
         this.phase1();
         const binary = this.phase2();
-        this.writeIntoFile(binary);
+        console.log('Symbol table', this.symbolTable);
+        this.writeIntoFile(this.file, binary);
     }
 
-    writeIntoFile(file) {
+    writeIntoFile(file, data) {
         const nameWithoutExtension = path.basename(file, '.asm');
         const hackFile = `${nameWithoutExtension}.hack`;
-        
+
         try {
             fs.writeFileSync(hackFile, data);
             console.log('File written successfully!');
@@ -175,9 +181,39 @@ class Assembler {
         }
     }
 
-    phase1() {}
+    phase1() {
+        // Prepare symbol table: 
+        while (this.parser.advance()) {
+            console.log('Curr type', this.parser.instructionType());
+            if (this.parser.instructionType() === Parser.TYPE_L_INSTRUCTION) {
+                this.addEntry(this.parser.symbol(), this.parser.currentCodeLine + 1);
+            }
+        }
+    }
 
-    phase2() {}
+    phase2() {
+        // Reset parser
+        this.parser.reset();
+
+        // Generate binary code
+        let binaryCode = '';
+        while (this.parser.advance()) {
+            if (this.parser.instructionType() === Parser.TYPE_A_INSTRUCTION) {
+                let symbol = this.parser.symbol();
+                if (this.contains(symbol)) {
+                    this.addEntry(symbol, this.currentDataRamAddr++);
+                }
+                binaryCode += this.code.AInstruction(this.getAddress(symbol)) + '\n';
+            } else if (this.parser.instructionType() === Parser.TYPE_C_INSTRUCTION) {
+                const dest = this.parser.dest();
+                const comp = this.parser.comp();
+                const jump = this.parser.jump();
+                binaryCode += this.code.CInstruction(dest, comp, jump) + '\n';
+            }
+        }
+        console.log('binary code', binaryCode);
+        return binaryCode;
+    }
 
     reset() {
         this.symbolTable = {};
@@ -198,6 +234,6 @@ class Assembler {
 
 }
 
-const fileName = process.argv[1];
+const fileName = process.argv[2];
 const assembler = new Assembler(fileName);
 assembler.translate();

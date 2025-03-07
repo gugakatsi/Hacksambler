@@ -8,6 +8,7 @@ class Parser {
     fileContent = null;
     fileContentAsLines = null;
     currentLine = 0;
+    currentCodeLine = 0;
 
     currentInstruction = null;
 
@@ -16,10 +17,9 @@ class Parser {
     }
 
     reset() {
-        this.fileContent = null;
-        this.fileContentAsLines = null;
         this.currentLine = 0;
         this.currentInstruction = null;
+        this.currentCodeLine = 0;
     }
 
     openFile(file) {
@@ -50,20 +50,21 @@ class Parser {
 
         this.currentInstruction = currentLine;
         this.currentLine++;
-        return currentLine;
+        this.currentCodeLine = this.instructionType() !== Parser.TYPE_L_INSTRUCTION ? this.currentCodeLine + 1 : this.currentCodeLine;
+        return true;
     }
 
     instructionType() {
-        if (this.currentInstruction.startsWith('(')) return this.TYPE_L_INSTRUCTION;
-        if (this.currentInstruction.startsWith('@')) return this.TYPE_A_INSTRUCTION;
-        return this.TYPE_C_INSTRUCTION;
+        if (this.currentInstruction.startsWith('(')) return Parser.TYPE_L_INSTRUCTION;
+        if (this.currentInstruction.startsWith('@')) return Parser.TYPE_A_INSTRUCTION;
+        return Parser.TYPE_C_INSTRUCTION;
     }
 
     symbol() {
         const currInstType = this.instructionType();
-        if (currInstType === this.TYPE_A_INSTRUCTION) {
+        if (currInstType === Parser.TYPE_A_INSTRUCTION) {
             return this.extractSymbol(this.currentInstruction);
-        } else if (currInstType === this.TYPE_L_INSTRUCTION) {
+        } else if (currInstType === Parser.TYPE_L_INSTRUCTION) {
             return this.extractLabel(this.currentInstruction);
         } else {
             console.log('ERROR UNKNOWN INSTRUCTION', this.currentInstruction);
@@ -104,7 +105,7 @@ class Parser {
         const comp = compPart.split(';')[0]; 
         return comp; 
     }
-    
+
     extractJump(str) {
         const match = str.match(/;(.+)/);
         return match ? match[1] : null;

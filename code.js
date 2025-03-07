@@ -3,7 +3,9 @@ class Code {
     constructor() {}
 
     dest(str) {
+        if (!str) return '000';
         const destMap = {
+            'null': '000',
             'M': '001',
             'D': '010',
             'A': '100',
@@ -40,7 +42,9 @@ class Code {
     }
 
     jump(str) {
+        if (!str) return '000';
         const jumpMap = {
+            'null': '000',
             'JGT': '001',
             'JEQ': '010',
             'JGE': '011',
@@ -50,6 +54,28 @@ class Code {
             'JMP': '111',
         };
         return jumpMap[str.toUpperCase()] || '000';  // Default to '000'
+    }
+
+    AInstruction(address) {
+        address = parseInt(address, 10);
+
+        let binaryAddress = address.toString(2);
+
+        while (binaryAddress.length < 16) {
+            binaryAddress = '0' + binaryAddress;
+        }
+
+        return binaryAddress;
+    }
+
+    CInstruction(dest, comp, jump) {
+        // Handle default values for missing fields
+        const destBinary = this.dest(dest);
+        const compBinary = this.comp(comp);
+        const jumpBinary = this.jump(jump);
+
+        // Combine all the parts into a 16-bit binary string
+        return '111' + compBinary + destBinary + jumpBinary;
     }
 }
 

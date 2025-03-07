@@ -121,8 +121,83 @@
     Todo:
 */
 
+const Parser = require('./parser');
+const Code = require('./code');
+
 class Assembler {
 
-    constructor() {}
+    symbolTable = {
+        'KBD': 24576,
+        'SCREEN': 16384,
+        'R0': 0,
+        'SP': 0,
+        'LCL': 1,
+        'ARG': 2,
+        'THIS': 3,
+        'THAT': 4,
+        'R1': 1,
+        'R2': 2,
+        'R3': 3,
+        'R4': 4,
+        'R5': 5,
+        'R6': 6,
+        'R7': 7,
+        'R8': 8,
+        'R9': 9,
+        'R10': 10,
+        'R11': 11,
+        'R12': 12,
+        'R13': 13,
+        'R14': 14,
+        'R15': 15
+    };
+
+    constructor(file) {
+        this.parser = new Parser(file);
+        this.code = new Code();
+    }
+
+    translate() {
+        this.phase1();
+        const binary = this.phase2();
+        this.writeIntoFile(binary);
+    }
+
+    writeIntoFile(file) {
+        const nameWithoutExtension = path.basename(file, '.asm');
+        const hackFile = `${nameWithoutExtension}.hack`;
+        
+        try {
+            fs.writeFileSync(hackFile, data);
+            console.log('File written successfully!');
+        } catch (err) {
+            console.error('Error writing to file', err);
+        }
+    }
+
+    phase1() {}
+
+    phase2() {}
+
+    reset() {
+        this.symbolTable = {};
+        this.parser.reset();
+    }
+
+    addEntry(symbol, address) {
+        this.symbolTable[symbol] = address;
+    }
+
+    contains(symbol) {
+        return !this.symbolTable[symbol];
+    }
+
+    getAddress(symbol) {
+        return this.symbolTable[symbol];
+    }
 
 }
+
+const fileName = process.argv[1];
+const assembler = new Assembler(fileName);
+assembler.translate();

@@ -186,7 +186,7 @@ class Assembler {
         while (this.parser.advance()) {
             console.log('Curr type', this.parser.instructionType());
             if (this.parser.instructionType() === Parser.TYPE_L_INSTRUCTION) {
-                this.addEntry(this.parser.symbol(), this.parser.currentCodeLine + 1);
+                this.addEntry(this.parser.symbol(), this.parser.currentCodeLine);
             }
         }
     }
@@ -200,19 +200,24 @@ class Assembler {
         while (this.parser.advance()) {
             if (this.parser.instructionType() === Parser.TYPE_A_INSTRUCTION) {
                 let symbol = this.parser.symbol();
-                if (this.contains(symbol)) {
+                if (!this.contains(symbol) && !this.isNumber(symbol)) { // FIXME branching maybe
                     this.addEntry(symbol, this.currentDataRamAddr++);
-                }
-                binaryCode += this.code.AInstruction(this.getAddress(symbol)) + '\n';
+                } 
+                binaryCode += this.code.AInstruction(this.isNumber(symbol) ? symbol : this.getAddress(symbol)) + '\n';
             } else if (this.parser.instructionType() === Parser.TYPE_C_INSTRUCTION) {
                 const dest = this.parser.dest();
                 const comp = this.parser.comp();
                 const jump = this.parser.jump();
-                binaryCode += this.code.CInstruction(dest, comp, jump) + '\n';
+                binaryCode += this.code.CInstruction(dest, comp, jump, this.parser.currentInstruction) + '\n';
+                console.log('EXTRACTED', 'DEST', dest, 'COMP', comp, 'JUMP', jump);
             }
         }
         console.log('binary code', binaryCode);
         return binaryCode;
+    }
+
+    isNumber(str) {
+        return !isNaN(str) && str.trim() !== '';
     }
 
     reset() {
@@ -225,7 +230,7 @@ class Assembler {
     }
 
     contains(symbol) {
-        return !this.symbolTable[symbol];
+        return this.symbolTable.hasOwnProperty(symbol);
     }
 
     getAddress(symbol) {

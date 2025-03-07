@@ -48,6 +48,13 @@ class Parser {
             currentLine = this.fileContentAsLines[this.currentLine].trim();
         }
 
+        // Remove inline comments if any
+        const commentIndex = currentLine.indexOf('//');
+        if (commentIndex !== -1) {
+            currentLine = currentLine.substring(0, commentIndex).trim();  // Remove comment part
+        }
+    
+
         this.currentInstruction = currentLine;
         this.currentLine++;
         this.currentCodeLine = this.instructionType() !== Parser.TYPE_L_INSTRUCTION ? this.currentCodeLine + 1 : this.currentCodeLine;
